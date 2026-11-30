@@ -8,30 +8,30 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("RAIW")
                     .font(.largeTitle.weight(.semibold))
-                Text("Traitement par lots des marques d'IA sur les images que vous avez générées.")
+                Text("Pour les photos que vous avez générées vous-même.")
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Copie locale de wiltodelta/remove-ai-watermarks", systemImage: "arrow.down.circle")
-                    Label("Python 3.12, installé à côté de l'application", systemImage: "shippingbox")
-                    Label("Marques visibles, HEIC, LaMa et MI-GAN", systemImage: "photo")
-                    Label("Mise à jour depuis GitHub, quand vous le demandez", systemImage: "arrow.triangle.2.circlepath")
+                    Label("L'installation télécharge le traitement sur ce Mac.", systemImage: "arrow.down.circle")
+                    Label("Ensuite, ce Mac enlève un logo reconnu et les informations cachées du fichier.", systemImage: "photo")
+                    Label("Il ne refait pas la photo. Pour ça, l'autre ordinateur, le RTX Spark, le fera.", systemImage: "desktopcomputer")
+                    Label("Rien ne part tout seul. Vous choisissez l'envoi, vers une adresse de votre réseau.", systemImage: "lock")
                 }
                 .labelStyle(.titleAndIcon)
-                Text("Nettoyer retire les marques visibles connues et les métadonnées d'IA. Le SynthID dans les pixels demande un GPU NVIDIA : ce Mac le laisse en place. Le moteur ne vise pas les filigranes d'agences photo ni les contenus qui ne vous appartiennent pas.")
+                Text("Ce programme ne vise pas les filigranes d'agences photo, ni les photos qui ne vous appartiennent pas. Même après un passage, il ne peut pas prouver qu'une marque invisible a disparu de l'image.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     Task { await model.install() }
                 } label: {
-                    Text(model.isBusy ? "Installation…" : "Installer le moteur")
+                    Text(model.isBusy ? "Installation…" : "Installer le traitement")
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.isBusy)
                 if model.isBusy {
-                    ProgressView(model.busyTitle)
+                    ProgressView(model.busyTitle.isEmpty ? "Installation…" : model.busyTitle)
                         .controlSize(.small)
                 }
                 if !model.statusLine.isEmpty && !model.isBusy {

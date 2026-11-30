@@ -43,11 +43,29 @@ main {
   padding-bottom: 40px;
 }
 
-.composer, .job, .card {
+.composer, .job, .card, .explain {
   background: #fffdf8;
   border: 1px solid #e2d9cb;
   border-radius: 16px;
 }
+
+.explain { padding: 18px 20px; }
+
+.explain h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.explain ol {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.explain li + li { margin-top: 8px; }
 
 .composer { padding: 18px; }
 

@@ -1,13 +1,13 @@
-RAIW, service web local
+RAIW, page sur cet ordinateur
 
-Sur Mac, double-cliquez sur install.command. Le script installe le moteur au premier lancement, puis ouvre http://127.0.0.1:8765/.
+Sur Mac, double-cliquez sur install.command. Le script installe le traitement au premier lancement, puis ouvre http://127.0.0.1:8765/.
 
 Sur un RTX Spark, prenez RAIW-windows-nvidia.zip. Ce paquet Mac ne s'installe pas sous Windows.
 
-Le service n'écoute que cet ordinateur. Les images déposées dans la page restent deux jours dans ~/Library/Application Support/RAIW/web-jobs. Les originaux sur le disque ne sont pas modifiés.
+La page travaille sur l'ordinateur qui l'affiche. Elle n'envoie rien sur Internet. Les photos déposées dans la page restent deux jours dans ~/Library/Application Support/RAIW/web-jobs. Les photos d'origine sur le disque ne sont pas modifiées.
 
-Nettoyer retire une marque visible connue et les métadonnées d'IA, puis relit le fichier. Le SynthID dans les pixels demande un GPU NVIDIA et reste en place sur un Mac.
+Logo et infos enlève un logo ou un texte reconnu, puis les informations cachées du fichier. La photo n'est pas refaite. Refaire la photo n'apparaît que si cet ordinateur a la carte qu'il faut.
 
 Le pas à pas est dans TUTO.md, à côté de ce fichier.
 
-Fermez la fenêtre du terminal pour arrêter le service.
+Fermez la fenêtre du terminal pour arrêter la page.

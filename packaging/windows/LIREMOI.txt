@@ -1,13 +1,13 @@
 RAIW pour Windows
 
 1. Installez Git pour Windows si la commande git est inconnue : https://git-scm.com/download/win
-2. Double-cliquez sur installer.bat. Le script installe uv, Python 3.12, le moteur et les bibliothèques dans %LOCALAPPDATA%\RAIW.
-3. Double-cliquez sur RAIW.bat. Le navigateur s'ouvre sur http://127.0.0.1:8765/.
+2. Double-cliquez sur installer.bat. Le script installe le traitement dans %LOCALAPPDATA%\RAIW.
+3. Double-cliquez sur RAIW.bat. Le navigateur s'ouvre sur http://127.0.0.1:8765/. Laissez cette fenêtre ouverte.
 
-La page est la même que sur Mac. Nettoyer retire une marque visible connue et les métadonnées d'IA, puis relit le fichier. Pour une carte NVIDIA RTX, y compris un RTX Spark sous Windows ARM, et le traitement SynthID, utilisez le paquet RAIW-windows-nvidia.zip. Cet installeur-ci ne télécharge pas PyTorch CUDA.
+La page est la même que sur Mac. Logo et infos enlève un logo ou un texte reconnu, puis les informations cachées du fichier. La photo n'est pas refaite. Pour refaire la photo, y compris sur un RTX Spark, prenez le paquet RAIW-windows-nvidia.zip.
 
-Les originaux ne sont pas modifiés. Les fichiers déposés dans la page restent deux jours dans %LOCALAPPDATA%\RAIW\web-jobs.
+Les photos d'origine ne sont pas modifiées. Les fichiers déposés dans la page restent deux jours dans %LOCALAPPDATA%\RAIW\web-jobs.
 
 Le pas à pas de la page est dans TUTO.md, à côté de ce fichier.
 
-Fermez la fenêtre noire titrée RAIW pour arrêter le service.
+Fermez la fenêtre noire titrée RAIW pour arrêter la page.

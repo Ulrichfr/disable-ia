@@ -14,19 +14,26 @@ const stripField = document.querySelector("#strip-field");
 const keepField = document.querySelector("#keep-field");
 
 const help = {
-  clean: "Retire une marque visible connue, puis toutes les métadonnées d'IA, et relit le fichier.",
-  visible: "Retire les marques visibles connues. Les métadonnées d'IA partent avec, si l'option est cochée.",
-  metadata: "Retire C2PA, EXIF, XMP, IPTC et les étiquettes AIGC, sans toucher aux pixels.",
-  identify: "Repère les marques et la provenance, sans modifier les fichiers.",
-  synthid: "Régénère les pixels avec le profil Google sur le GPU NVIDIA, puis retire les métadonnées. Le premier fichier télécharge les modèles."
+  clean: "Enlève un logo ou un texte reconnu, puis les informations cachées du fichier. La photo n'est pas refaite.",
+  visible: "Enlève seulement un logo ou un texte reconnu. La zone est reconstruite.",
+  metadata: "Enlève les informations cachées du fichier. Les pixels de la photo ne changent pas.",
+  identify: "Dit ce que le fichier laisse lire. N'écrit aucune photo.",
+  synthid: "Refait la photo sur cet ordinateur pour viser la marque invisible, puis enlève les informations du fichier. Le premier fichier est long : les modèles se téléchargent. Le programme ne peut pas vérifier que la marque a disparu."
 };
 
 const actions = {
-  clean: "Nettoyer",
-  visible: "Retirer les marques",
-  metadata: "Retirer les métadonnées",
-  identify: "Identifier",
-  synthid: "Retirer SynthID"
+  clean: "Lancer sur cet ordinateur",
+  visible: "Enlever le logo",
+  metadata: "Enlever les infos",
+  identify: "Regarder",
+  synthid: "Refaire la photo"
+};
+
+const fillHelp = {
+  migan: "Reconstruit la zone du logo. Bon équilibre. Le premier usage télécharge un modèle.",
+  lama: "Reconstruit la zone avec plus de soin. Demande beaucoup de mémoire.",
+  cv2: "Reconstruit la zone simplement. Rien à télécharger, le rendu est plus grossier.",
+  auto: "Prend le plus soigné s'il est là, sinon l'équilibré, sinon le simple."
 };
 
 let currentJob = null;
@@ -47,6 +54,7 @@ drop.addEventListener("drop", (event) => {
 document.querySelectorAll('input[name="mode"]').forEach((node) => {
   node.addEventListener("change", syncMode);
 });
+document.querySelector("#backend").addEventListener("change", syncMode);
 form.addEventListener("submit", submitJob);
 cancel.addEventListener("click", cancelJob);
 updateButton.addEventListener("click", requestUpdate);
@@ -88,6 +96,9 @@ function syncMode() {
   backendField.hidden = mode !== "visible" && mode !== "clean";
   stripField.hidden = mode !== "visible";
   keepField.hidden = mode !== "metadata";
+  const fill = document.querySelector("#fill-help");
+  const backend = document.querySelector("#backend").value;
+  fill.textContent = fillHelp[backend] || "";
 }
 
 async function submitJob(event) {
@@ -141,7 +152,7 @@ function renderJob(job) {
     const link = document.createElement("a");
     link.href = `/api/jobs/${job.id}/archive`;
     link.setAttribute("download", "");
-    link.textContent = "Télécharger le lot";
+    link.textContent = "Télécharger toutes les photos";
     const line = document.createElement("p");
     line.className = "links";
     line.append(link);
@@ -177,7 +188,7 @@ function card(jobId, item) {
     const link = document.createElement("a");
     link.href = `/api/jobs/${jobId}/items/${item.id}/output?download=1`;
     link.setAttribute("download", item.name);
-    link.textContent = "Télécharger";
+    link.textContent = "Télécharger cette photo";
     const line = document.createElement("p");
     line.className = "links";
     line.append(link);
@@ -206,8 +217,8 @@ function reportBlock(report) {
   node.className = "meta";
   const lines = [
     report.verdict,
-    `Plateforme : ${report.platform}`,
-    `Confiance : ${report.confidence}`
+    `Origine indiquée : ${report.platform}`,
+    `Niveau de lecture : ${report.confidence}`
   ];
   if (report.watermarks && report.watermarks.length) lines.push(report.watermarks.join(", "));
   if (report.clashes && report.clashes.length) lines.push(report.clashes.join(", "));
@@ -219,10 +230,10 @@ function label(state) {
   return {
     queued: "En attente",
     running: "En cours",
-    cleaned: "Traité",
-    residual: "Signal restant",
-    no_mark: "Pas de marque visible",
-    identified: "Identifié",
+    cleaned: "Fait",
+    residual: "Il reste quelque chose",
+    no_mark: "Pas de logo trouvé",
+    identified: "Regardé",
     failed: "Échec",
     cancelled: "Annulé"
   }[state] || state;
@@ -237,14 +248,19 @@ async function refreshEngine() {
   const response = await fetch("/api/engine");
   if (!response.ok) return;
   const info = await response.json();
-  const parts = [];
-  if (info.version) parts.push(`v${info.version}`);
-  if (info.commit) parts.push(info.commit);
-  if (info.gpu) parts.push(info.gpu);
-  else if (info.synthid && !info.cuda) parts.push("CUDA absent");
-  engineLine.textContent = info.update_message || parts.join(" · ") || "Moteur installé";
-  const synthidChoice = document.querySelector("#synthid-choice");
+  const version = info.version ? `Traitement version ${info.version}. ` : "";
   const cudaReady = Boolean(info.cuda && info.synthid);
+  const pixelStep = document.querySelector("#pixel-step");
+  if (info.update_message) {
+    engineLine.textContent = info.update_message;
+  } else if (cudaReady) {
+    engineLine.textContent = `${version}Cet ordinateur peut refaire la photo${info.gpu ? ` (${info.gpu})` : ""}.`;
+    pixelStep.textContent = "Refaire la photo est proposé ici. L'image est régénérée pour viser la marque invisible, puis les informations du fichier partent. Le premier fichier télécharge de gros modèles. Le programme ne peut pas vérifier ensuite que la marque a disparu.";
+  } else {
+    engineLine.textContent = `${version}Cet ordinateur enlève le logo et les infos. Il ne refait pas la photo.`;
+    pixelStep.textContent = "Refaire la photo n'est pas proposé ici. Cet ordinateur n'a pas la carte qu'il faut. Une marque invisible dans l'image peut rester, et le programme ne peut pas la lire.";
+  }
+  const synthidChoice = document.querySelector("#synthid-choice");
   synthidChoice.hidden = !cudaReady;
   if (!cudaReady && selectedMode() === "synthid") {
     document.querySelector('input[name="mode"][value="clean"]').checked = true;

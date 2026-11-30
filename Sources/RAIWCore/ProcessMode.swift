@@ -5,37 +5,42 @@ public enum ProcessMode: String, CaseIterable, Identifiable, Codable, Sendable {
     case visible
     case metadata
     case identify
+    case spark
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .clean: "Nettoyer"
-        case .identify: "Identifier"
-        case .visible: "Marques"
-        case .metadata: "Métadonnées"
+        case .clean: "Logo et infos"
+        case .identify: "Seulement regarder"
+        case .visible: "Seulement le logo"
+        case .metadata: "Seulement les infos"
+        case .spark: "L'autre ordinateur"
         }
     }
 
     public var subtitle: String {
         switch self {
         case .clean:
-            "Retire une marque visible connue, puis toutes les métadonnées d'IA, et relit le fichier."
+            "Enlève un logo ou un texte reconnu, puis les informations cachées du fichier. L'image n'est pas refaite."
         case .identify:
-            "Repère les marques et la provenance, sans modifier les fichiers."
+            "Lit ce que le fichier raconte, et n'écrit rien."
         case .visible:
-            "Retire les marques visibles connues. Les métadonnées d'IA partent avec, si l'option est cochée."
+            "Enlève un logo ou un texte reconnu. L'image autour est reconstruite à cet endroit."
         case .metadata:
-            "Retire C2PA, EXIF, XMP, IPTC et les étiquettes AIGC, sans toucher aux pixels."
+            "Enlève les informations cachées du fichier. Les pixels de la photo ne changent pas."
+        case .spark:
+            "Envoie des copies à l'autre ordinateur pour qu'il refasse l'image, puis ramène le résultat ici."
         }
     }
 
     public var actionTitle: String {
         switch self {
-        case .clean: "Nettoyer"
-        case .identify: "Identifier"
-        case .visible: "Retirer les marques"
-        case .metadata: "Retirer les métadonnées"
+        case .clean: "Lancer sur ce Mac"
+        case .identify: "Regarder"
+        case .visible: "Enlever le logo"
+        case .metadata: "Enlever les infos"
+        case .spark: "Envoyer à l'autre ordinateur"
         }
     }
 }
@@ -50,23 +55,23 @@ public enum FillBackend: String, CaseIterable, Identifiable, Codable, Sendable {
 
     public var title: String {
         switch self {
-        case .auto: "Automatique"
-        case .cv2: "OpenCV"
-        case .migan: "MI-GAN"
-        case .lama: "LaMa"
+        case .auto: "Au choix"
+        case .cv2: "Simple"
+        case .migan: "Équilibré"
+        case .lama: "Plus soigné"
         }
     }
 
     public var subtitle: String {
         switch self {
         case .auto:
-            "Le meilleur modèle déjà installé. LaMa passe avant MI-GAN, puis OpenCV."
+            "Prend le plus soigné s'il est déjà là, sinon l'équilibré, sinon le simple."
         case .cv2:
-            "Remplissage classique. Aucun téléchargement, moins fidèle sur les textures."
+            "Reconstruit la zone du logo sans rien télécharger. Le rendu est plus grossier."
         case .migan:
-            "Modèle léger. Bon compromis, environ 1 Go de mémoire au traitement."
+            "Reconstruit la zone du logo. Bon équilibre. Le premier usage télécharge un modèle."
         case .lama:
-            "Meilleur remplissage. Environ 4,7 Go de mémoire au traitement."
+            "Reconstruit la zone avec plus de soin. Demande beaucoup de mémoire."
         }
     }
 }

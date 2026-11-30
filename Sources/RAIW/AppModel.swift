@@ -22,10 +22,10 @@ enum ItemState: Equatable {
         switch self {
         case .queued: "En attente"
         case .running: "En cours"
-        case .cleaned: "Traité"
-        case .residual: "Signal restant"
-        case .noMark: "Pas de marque visible"
-        case .identified: "Identifié"
+        case .cleaned: "Fait"
+        case .residual: "Il reste quelque chose"
+        case .noMark: "Pas de logo trouvé"
+        case .identified: "Regardé"
         case .failed: "Échec"
         case .cancelled: "Annulé"
         }
@@ -90,6 +90,8 @@ final class AppModel {
     var keepStandardMetadata: Bool
     var overwrite: Bool
     var outputDirectory: URL
+    var sparkAddress: String
+    var sparkToken: String
     var log = ""
     var statusLine = ""
     var isBusy = false
@@ -102,6 +104,8 @@ final class AppModel {
     let webURL = URL(string: "http://127.0.0.1:8765/")!
     private let job = CancellableProcess()
     private let webSession = WebSession()
+    private let sparkSession = SparkSession()
+    private var sparkJobID: String?
     private var cancelRequested = false
     private var didBootstrap = false
     private let defaults = UserDefaults.standard
@@ -112,6 +116,8 @@ final class AppModel {
         stripMetadata = UserDefaults.standard.object(forKey: "raiw.stripMetadata") as? Bool ?? true
         keepStandardMetadata = UserDefaults.standard.object(forKey: "raiw.keepStandard") as? Bool ?? true
         overwrite = UserDefaults.standard.object(forKey: "raiw.overwrite") as? Bool ?? false
+        sparkAddress = UserDefaults.standard.string(forKey: "raiw.sparkAddress") ?? ""
+        sparkToken = UserDefaults.standard.string(forKey: "raiw.sparkToken") ?? ""
         if let stored = UserDefaults.standard.string(forKey: "raiw.outputDirectory") {
             outputDirectory = URL(fileURLWithPath: stored, isDirectory: true)
         } else {
@@ -128,6 +134,8 @@ final class AppModel {
         defaults.set(keepStandardMetadata, forKey: "raiw.keepStandard")
         defaults.set(overwrite, forKey: "raiw.overwrite")
         defaults.set(outputDirectory.path, forKey: "raiw.outputDirectory")
+        defaults.set(sparkAddress, forKey: "raiw.sparkAddress")
+        defaults.set(sparkToken, forKey: "raiw.sparkToken")
     }
 
     func bootstrap() async {
@@ -138,20 +146,33 @@ final class AppModel {
         if engine.ready {
             statusLine = engineSummary
         } else {
-            statusLine = "Le moteur n'est pas encore installé."
+            statusLine = "Le traitement n'est pas encore installé sur ce Mac."
         }
     }
 
     var engineSummary: String {
-        var parts: [String] = []
-        if let version = engine.version { parts.append("v\(version)") }
-        if let commit = engine.commit { parts.append(commit) }
-        if parts.isEmpty { return "Moteur installé" }
-        return parts.joined(separator: " · ")
+        if let version = engine.version { return "Version \(version)" }
+        return "Prêt sur ce Mac"
+    }
+
+    var sparkProblem: String? {
+        guard mode == .spark else { return nil }
+        if items.count > SparkLimits.maxFiles {
+            return "40 photos au maximum par envoi. Retirez-en, ou faites deux passages."
+        }
+        if let tooBig = items.first(where: { fileSize($0.source) > SparkLimits.maxBytes }) {
+            return "\(tooBig.source.lastPathComponent) dépasse 80 Mo. Retirez-la de la liste."
+        }
+        if case .failure(let error) = SparkAddress.parse(address: sparkAddress, token: sparkToken) {
+            return error.message
+        }
+        return nil
     }
 
     var canStart: Bool {
-        !isBusy && !items.isEmpty && engine.ready && phase == .ready
+        guard !isBusy, !items.isEmpty, phase == .ready else { return false }
+        if mode == .spark { return sparkProblem == nil }
+        return engine.ready
     }
 
     var hasResults: Bool {
@@ -161,7 +182,7 @@ final class AppModel {
     func install() async {
         guard !isBusy else { return }
         isBusy = true
-        busyTitle = "Installation du moteur"
+        busyTitle = "Installation du traitement"
         log = ""
         defer {
             isBusy = false
@@ -176,7 +197,7 @@ final class AppModel {
             await refreshEngine()
             if engine.ready {
                 phase = .ready
-                statusLine = "Moteur prêt. \(engineSummary)"
+                statusLine = "Traitement prêt sur ce Mac. \(engineSummary)"
                 note("Installation terminée.")
             } else {
                 phase = .needsSetup
@@ -192,7 +213,7 @@ final class AppModel {
     func updateFromGitHub() async {
         guard !isBusy else { return }
         guard paths.ownsEngine, FileManager.default.fileExists(atPath: paths.engine.appendingPathComponent(".git").path) else {
-            statusLine = "Installez d'abord le moteur."
+            statusLine = "Installez d'abord le traitement sur ce Mac."
             return
         }
         isBusy = true
@@ -233,7 +254,7 @@ final class AppModel {
             )
             try await installPackages(uv)
             await refreshEngine()
-            statusLine = "Moteur mis à jour. \(engineSummary)"
+            statusLine = "Traitement mis à jour. \(engineSummary)"
             note("Mise à jour terminée.")
         } catch {
             statusLine = "La mise à jour a échoué. Le détail est dans le journal."
@@ -367,6 +388,7 @@ final class AppModel {
         guard isBusy else { return }
         cancelRequested = true
         job.cancel()
+        sparkSession.cancelActive()
         statusLine = "Arrêt demandé…"
     }
 
@@ -381,34 +403,34 @@ final class AppModel {
             defer { webSession.starting = false }
             if await webIsUp() {
                 NSWorkspace.shared.open(webURL)
-                statusLine = "Service web : \(webURL.absoluteString)"
+                statusLine = "Page ouverte sur ce Mac : \(webURL.absoluteString)"
                 return
             }
             guard FileManager.default.isExecutableFile(atPath: paths.python.path) else {
-                statusLine = "Installez d'abord le moteur."
+                statusLine = "Installez d'abord le traitement sur ce Mac."
                 return
             }
             guard let script = locateWebScript() else {
-                statusLine = "Le service web est introuvable. Recompilez l'application."
+                statusLine = "La page est introuvable. Recompilez l'application."
                 return
             }
             do {
                 try launchWebScript(script)
             } catch {
-                statusLine = "Le service web n'a pas démarré. \(error.localizedDescription)"
+                statusLine = "La page n'a pas démarré. \(error.localizedDescription)"
                 return
             }
             for _ in 0..<25 {
                 if await webIsUp() {
                     NSWorkspace.shared.open(webURL)
-                    statusLine = "Service web : \(webURL.absoluteString)"
+                    statusLine = "Page ouverte sur ce Mac : \(webURL.absoluteString)"
                     return
                 }
                 try? await Task.sleep(nanoseconds: 200_000_000)
             }
             let logURL = paths.root.appendingPathComponent("web.log")
             let tail = ((try? String(contentsOf: logURL, encoding: .utf8)) ?? "").suffix(280)
-            statusLine = "Le service web n'a pas répondu. \(tail)"
+            statusLine = "La page n'a pas répondu. \(tail)"
         }
     }
 
@@ -484,6 +506,11 @@ final class AppModel {
             }
         }
 
+        if mode == .spark {
+            await runSpark()
+            return
+        }
+
         var reserved = Set<String>()
         let existing = existingOutputNames()
         for index in items.indices {
@@ -535,6 +562,8 @@ final class AppModel {
             arguments.append(stripMetadata ? "--strip-metadata" : "--keep-metadata")
             let result = await run(paths.cli.path, arguments, currentDirectory: paths.engine)
             return classifyVisible(result, output: output)
+        case .spark:
+            return ItemOutcome(state: .failed, detail: "L'envoi vers l'autre ordinateur se lance à part.", output: nil, report: nil)
         case .metadata:
             let output = allocateOutput(for: source, reserved: &reserved, existing: existing)
             var arguments = ["metadata", source.path, "--remove", "-o", output.path]
@@ -542,7 +571,7 @@ final class AppModel {
             let result = await run(paths.cli.path, arguments, currentDirectory: paths.engine)
             if cancelRequested { return ItemOutcome(state: .cancelled, detail: "Annulé.", output: nil, report: nil) }
             if result.status == 0, FileManager.default.fileExists(atPath: output.path) {
-                return ItemOutcome(state: .cleaned, detail: "Métadonnées d'IA retirées.", output: output, report: nil)
+                return ItemOutcome(state: .cleaned, detail: "Les informations cachées du fichier ont été enlevées. La photo n'a pas été refaite.", output: output, report: nil)
             }
             return ItemOutcome(state: .failed, detail: tail(result.combined), output: nil, report: nil)
         }
@@ -586,15 +615,15 @@ final class AppModel {
     }
 
     private func cleanOutcome(_ summary: IdentifySummary?) -> (state: ItemState, detail: String) {
-        let limit = "Le SynthID dans les pixels reste en place sans GPU NVIDIA. Le contrôle local ne peut pas le lire."
+        let limit = "La marque invisible dans l'image, s'il y en a une, est encore là. Ce Mac ne refait pas la photo, et il ne peut pas lire cette marque."
         guard let summary else {
-            return (.cleaned, "Fichier écrit. Le contrôle d'identification n'a pas pu relire le résultat. \(limit)")
+            return (.cleaned, "Fichier écrit. La relecture n'a pas pu relire le résultat. \(limit)")
         }
         if summary.isAIGenerated == true || !summary.watermarks.isEmpty {
             let listed = summary.watermarks.isEmpty ? summary.verdictText : summary.watermarks.joined(separator: ", ")
-            return (.residual, "Fichier écrit. Signal encore lu : \(listed). \(limit)")
+            return (.residual, "Fichier écrit. Il reste quelque chose de lisible : \(listed). \(limit)")
         }
-        return (.cleaned, "Métadonnées d'IA retirées. Le contrôle local ne lit plus de signal. \(limit)")
+        return (.cleaned, "Le logo reconnu et les informations cachées du fichier ont été enlevés. \(limit)")
     }
 
     private func removeFile(_ url: URL) {
@@ -608,12 +637,190 @@ final class AppModel {
             return ItemOutcome(state: .cancelled, detail: "Annulé.", output: nil, report: nil)
         }
         if result.status == 0, FileManager.default.fileExists(atPath: output.path) {
-            return ItemOutcome(state: .cleaned, detail: "Marque visible retirée.", output: output, report: nil)
+            return ItemOutcome(state: .cleaned, detail: "Le logo ou le texte reconnu a été enlevé.", output: output, report: nil)
         }
         if result.status == 2 {
             return ItemOutcome(state: .noMark, detail: plain(tail(result.combined)), output: nil, report: nil)
         }
         return ItemOutcome(state: .failed, detail: tail(result.combined), output: nil, report: nil)
+    }
+
+    private func runSpark() async {
+        guard case .success(let address) = SparkAddress.parse(address: sparkAddress, token: sparkToken) else {
+            note(SparkAddressError.badAddress.message)
+            return
+        }
+        var uploads: [SparkUpload] = []
+        var uploadIndexes: [Int] = []
+        for index in items.indices {
+            if cancelRequested {
+                items[index].state = .cancelled
+                items[index].detail = "Annulé."
+                processedCount += 1
+                continue
+            }
+            items[index].state = .running
+            highlightedID = items[index].id
+            do {
+                let data = try Data(contentsOf: items[index].source)
+                uploads.append(SparkUpload(name: items[index].source.lastPathComponent, data: data))
+                uploadIndexes.append(index)
+            } catch {
+                items[index].state = .failed
+                items[index].detail = "Cette photo n'a pas pu être lue."
+                processedCount += 1
+            }
+        }
+        guard !uploads.isEmpty else { return }
+        if cancelRequested {
+            markSpark(uploadIndexes, state: .cancelled, detail: "Annulé.")
+            return
+        }
+        busyTitle = uploads.count == 1 ? "Envoi d'une photo" : "Envoi de \(uploads.count) photos"
+        note("Envoi vers \(address.display). Les originaux restent sur ce Mac.")
+        let submitted: SparkSnapshot
+        do {
+            let (data, http) = try await sparkSession.send(SparkWire.submitRequest(address: address, files: uploads))
+            guard (200..<300).contains(http.statusCode), let parsed = SparkReply.snapshot(data: data) else {
+                markSpark(uploadIndexes, state: .failed, detail: SparkReply.message(status: http.statusCode, data: data))
+                return
+            }
+            submitted = parsed
+        } catch {
+            let detail = cancelRequested
+                ? "Annulé."
+                : "L'autre ordinateur n'a pas répondu. Vérifiez qu'il est allumé, que sa fenêtre RAIW est ouverte, et que l'adresse est celle qu'elle affiche."
+            markSpark(uploadIndexes, state: cancelRequested ? .cancelled : .failed, detail: detail)
+            return
+        }
+        sparkJobID = submitted.id
+        var latest = submitted
+        while !latest.isFinished && !cancelRequested {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if cancelRequested { break }
+            guard let poll = SparkWire.pollRequest(address: address, jobID: latest.id) else { break }
+            do {
+                let (data, http) = try await sparkSession.send(poll)
+                guard (200..<300).contains(http.statusCode),
+                      let parsed = SparkReply.snapshot(data: data),
+                      parsed.id == latest.id
+                else {
+                    markSpark(uploadIndexes, state: .failed, detail: SparkReply.message(status: http.statusCode, data: data))
+                    sparkJobID = nil
+                    return
+                }
+                latest = parsed
+                showSparkProgress(uploadIndexes, snapshot: latest)
+                busyTitle = "Sur l'autre ordinateur, \(latest.processed) sur \(max(latest.total, 1))"
+            } catch {
+                if cancelRequested { break }
+                markSpark(uploadIndexes, state: .failed, detail: "La liaison avec l'autre ordinateur s'est coupée.")
+                sparkJobID = nil
+                return
+            }
+        }
+        if cancelRequested, !latest.isFinished, let cancelRequest = SparkWire.cancelRequest(address: address, jobID: latest.id) {
+            if let (data, http) = try? await sparkSession.send(cancelRequest),
+               (200..<300).contains(http.statusCode),
+               let parsed = SparkReply.snapshot(data: data) {
+                latest = parsed
+            }
+        }
+        await collectSparkResults(address: address, localIndexes: uploadIndexes, snapshot: latest)
+        sparkJobID = nil
+    }
+
+    private func showSparkProgress(_ localIndexes: [Int], snapshot: SparkSnapshot) {
+        let expected = SparkNames.batchNames(localIndexes.map { items[$0].source.lastPathComponent })
+        for (offset, index) in localIndexes.enumerated() {
+            guard items[index].output == nil, let remote = snapshot.items.first(where: { $0.name == expected[offset] }) else { continue }
+            if remote.state == "queued" || remote.state == "running" {
+                items[index].state = .running
+                items[index].detail = "En cours sur l'autre ordinateur."
+            }
+        }
+    }
+
+    private func collectSparkResults(address: SparkAddress, localIndexes: [Int], snapshot: SparkSnapshot) async {
+        var reserved = Set<String>()
+        let existing = existingOutputNames()
+        let expected = SparkNames.batchNames(localIndexes.map { items[$0].source.lastPathComponent })
+        for (offset, index) in localIndexes.enumerated() {
+            guard let remote = snapshot.items.first(where: { $0.name == expected[offset] }) else {
+                items[index].state = .failed
+                items[index].detail = "L'autre ordinateur n'a pas renvoyé cette photo."
+                processedCount += 1
+                continue
+            }
+            let unfinished = remote.state == "queued" || remote.state == "running" || remote.state == "cancelled"
+            if cancelRequested, unfinished || !remote.hasOutput {
+                items[index].state = .cancelled
+                items[index].detail = "Annulé."
+                processedCount += 1
+                continue
+            }
+            if remote.hasOutput, let request = SparkWire.outputRequest(address: address, jobID: snapshot.id, itemID: remote.id) {
+                do {
+                    let (data, http) = try await sparkSession.send(request)
+                    guard (200..<300).contains(http.statusCode), !data.isEmpty else {
+                        items[index].state = .failed
+                        items[index].detail = "Le résultat n'a pas pu être récupéré."
+                        processedCount += 1
+                        continue
+                    }
+                    let output = allocateOutput(for: items[index].source, reserved: &reserved, existing: existing)
+                    try data.write(to: output, options: .atomic)
+                    items[index].output = output
+                    items[index].state = sparkState(remote.state)
+                    items[index].detail = sparkDetail(remote)
+                } catch {
+                    items[index].state = cancelRequested ? .cancelled : .failed
+                    items[index].detail = cancelRequested ? "Annulé." : "Le résultat n'a pas pu être récupéré."
+                }
+            } else {
+                items[index].state = sparkState(remote.state)
+                items[index].detail = sparkDetail(remote)
+            }
+            if !items[index].detail.isEmpty { note("\(items[index].source.lastPathComponent) : \(items[index].detail)") }
+            highlightedID = items[index].id
+            processedCount += 1
+        }
+    }
+
+    private func markSpark(_ indexes: [Int], state: ItemState, detail: String) {
+        for index in indexes where items[index].state == .running || items[index].state == .queued {
+            items[index].state = state
+            items[index].detail = detail
+            items[index].output = nil
+            processedCount += 1
+        }
+        note(detail)
+    }
+
+    private func sparkState(_ remote: String) -> ItemState {
+        switch remote {
+        case "cleaned": .cleaned
+        case "residual": .residual
+        case "no_mark": .noMark
+        case "identified": .identified
+        case "cancelled": .cancelled
+        default: .failed
+        }
+    }
+
+    private func sparkDetail(_ item: SparkItem) -> String {
+        let text = item.detail
+        if text.contains("SynthID") || text.contains("Régénération CUDA") || text.contains("CUDA") {
+            return "L'autre ordinateur a refait l'image et a enlevé les informations du fichier. Il ne peut pas vérifier que la marque invisible a disparu."
+        }
+        if text.isEmpty, item.state == "cleaned" {
+            return "L'autre ordinateur a renvoyé une image. Il ne peut pas vérifier que la marque invisible a disparu."
+        }
+        return text
+    }
+
+    private func fileSize(_ url: URL) -> Int {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
     }
 
     private func allocateOutput(for source: URL, reserved: inout Set<String>, existing: Set<String>) -> URL {

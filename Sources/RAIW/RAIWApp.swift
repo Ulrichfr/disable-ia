@@ -13,21 +13,21 @@ struct RAIWApp: App {
         .defaultSize(width: 1120, height: 760)
         .commands {
             CommandGroup(replacing: .newItem) {}
-            CommandMenu("Moteur") {
-                Button("Mettre à jour depuis GitHub") {
+            CommandMenu("Traitement") {
+                Button("Mettre à jour le traitement") {
                     Task { await model.updateFromGitHub() }
                 }
                 .disabled(model.isBusy || model.phase != .ready)
-                Button("Réinstaller les bibliothèques") {
+                Button("Réinstaller le traitement") {
                     Task { await model.reinstallPackages() }
                 }
                 .disabled(model.isBusy || model.phase != .ready)
                 Divider()
-                Button("Ouvrir le service web") {
+                Button("Ouvrir la page sur ce Mac") {
                     model.openWebService()
                 }
                 .disabled(!model.engine.ready || model.phase != .ready)
-                Button("Afficher le moteur dans le Finder") {
+                Button("Montrer les fichiers du traitement") {
                     model.reveal(model.paths.engine)
                 }
                 .disabled(!model.engine.ready)
@@ -43,7 +43,7 @@ struct RootView: View {
         Group {
             switch model.phase {
             case .loading:
-                ProgressView("Lecture du moteur…")
+                ProgressView("Lecture du traitement…")
                     .controlSize(.large)
             case .needsSetup:
                 SetupView()

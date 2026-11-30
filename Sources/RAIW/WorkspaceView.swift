@@ -27,6 +27,8 @@ struct WorkspaceView: View {
         .onChange(of: model.keepStandardMetadata) { _, _ in model.persistPreferences() }
         .onChange(of: model.overwrite) { _, _ in model.persistPreferences() }
         .onChange(of: model.outputDirectory) { _, _ in model.persistPreferences() }
+        .onChange(of: model.sparkAddress) { _, _ in model.persistPreferences() }
+        .onChange(of: model.sparkToken) { _, _ in model.persistPreferences() }
     }
 
     private var header: some View {
@@ -34,22 +36,24 @@ struct WorkspaceView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("RAIW")
                     .font(.title2.weight(.semibold))
-                Text(model.engine.subject ?? "Marques d'IA")
+                Text("Vos photos restent ici, sauf si vous les envoyez à l'autre ordinateur.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer()
             Text(model.engineSummary)
-                .font(.callout.monospaced())
+                .font(.callout)
                 .foregroundStyle(.secondary)
             Button("Mettre à jour") {
                 Task { await model.updateFromGitHub() }
             }
+            .help("Télécharge la dernière version du traitement. Vos photos ne partent pas.")
             .disabled(model.isBusy)
-            Button("Service web") {
+            Button("Page sur ce Mac") {
                 model.openWebService()
             }
+            .help("Ouvre la même chose dans le navigateur. La page écoute seulement ce Mac.")
             .disabled(!model.engine.ready || model.phase != .ready)
         }
         .padding(.horizontal, 16)
@@ -104,7 +108,7 @@ struct WorkspaceView: View {
             Image(systemName: "photo.stack")
                 .font(.system(size: 32))
                 .foregroundStyle(.secondary)
-            Text("Déposez des images, un dossier ou un zip")
+            Text("Déposez vos photos, un dossier ou un zip")
                 .foregroundStyle(.secondary)
         }
         .allowsHitTesting(false)
@@ -112,25 +116,44 @@ struct WorkspaceView: View {
 
     private var inspector: some View {
         @Bindable var model = model
-        return VStack(alignment: .leading, spacing: 14) {
-            Picker("Traitement", selection: $model.mode) {
-                ForEach(ProcessMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+            howItWorks
+            Picker("Où travailler", selection: Binding(
+                get: { model.mode == .spark ? ProcessMode.spark : ProcessMode.clean },
+                set: { choice in
+                    if choice == .spark {
+                        model.mode = .spark
+                    } else if model.mode == .spark {
+                        model.mode = .clean
+                    }
                 }
+            )) {
+                Text("Ce Mac").tag(ProcessMode.clean)
+                Text("L'autre ordinateur").tag(ProcessMode.spark)
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.radioGroup)
             .disabled(model.isBusy)
+
+            if model.mode == .spark {
+                sparkFields
+            } else {
+                Picker("Quoi faire", selection: $model.mode) {
+                    Text(ProcessMode.clean.title).tag(ProcessMode.clean)
+                    Text(ProcessMode.visible.title).tag(ProcessMode.visible)
+                    Text(ProcessMode.metadata.title).tag(ProcessMode.metadata)
+                    Text(ProcessMode.identify.title).tag(ProcessMode.identify)
+                }
+                .pickerStyle(.radioGroup)
+                .disabled(model.isBusy)
+            }
             Text(model.mode.subtitle)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Pour les images que vous avez générées. Nettoyer retire les marques visibles connues et les métadonnées d'IA, puis relit le fichier. Le SynthID dans les pixels demande un GPU NVIDIA et reste en place sur ce Mac.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
 
             if model.mode == .visible || model.mode == .clean {
-                Picker("Remplissage", selection: $model.backend) {
+                Picker("Reconstruire la zone du logo", selection: $model.backend) {
                     ForEach(FillBackend.allCases) { backend in
                         Text(backend.title).tag(backend)
                     }
@@ -139,17 +162,19 @@ struct WorkspaceView: View {
                 Text(model.backend.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Toggle("Retirer aussi les métadonnées d'IA", isOn: $model.stripMetadata)
-                    .disabled(model.isBusy)
+                if model.mode == .visible {
+                    Toggle("Enlever aussi les informations cachées du fichier", isOn: $model.stripMetadata)
+                        .disabled(model.isBusy)
+                }
             }
             if model.mode == .metadata {
-                Toggle("Conserver l'auteur, le titre et les champs ordinaires", isOn: $model.keepStandardMetadata)
+                Toggle("Garder l'auteur et le titre", isOn: $model.keepStandardMetadata)
                     .disabled(model.isBusy)
             }
             if model.mode != .identify {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Dossier de sortie")
+                        Text(model.mode == .spark ? "Les photos reviennent ici" : "Dossier de sortie")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Text(model.outputDirectory.path)
@@ -163,15 +188,58 @@ struct WorkspaceView: View {
                         .disabled(model.isBusy)
                     Button("Ouvrir") { model.reveal(model.outputDirectory) }
                 }
-                Toggle("Écraser les fichiers déjà présents dans ce dossier", isOn: $model.overwrite)
+                Toggle("Remplacer un résultat déjà présent dans ce dossier", isOn: $model.overwrite)
                     .disabled(model.isBusy)
             }
 
             preview
-            LogView(text: model.log, empty: "Le détail de chaque image s'affichera ici.")
-                .frame(minHeight: 140)
+            LogView(text: model.log, empty: "Le détail de chaque photo s'affichera ici.")
+                .frame(minHeight: 120)
+            }
+            .padding(16)
         }
-        .padding(16)
+    }
+
+    private var howItWorks: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Comment ça marche")
+                .font(.headline)
+            Text("Vous déposez des copies. Les photos d'origine ne sont pas modifiées.")
+            Text("Sur ce Mac, le programme enlève un logo ou un texte qu'il reconnaît, et les informations cachées dans le fichier. Il ne refait pas la photo. Une marque invisible dans l'image peut donc rester.")
+            Text("L'autre ordinateur, le RTX Spark, peut refaire la photo pour viser cette marque. Les copies partent seulement vers l'adresse que vous collez, sur votre réseau. Elles ne vont pas sur un site internet. Le résultat revient dans le dossier de sortie. Le premier envoi est long : le Spark télécharge de gros modèles.")
+            Text("Dans tous les cas, le programme dit ce qu'il a pu faire. Il ne peut pas prouver que la marque invisible a disparu.")
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var sparkFields: some View {
+        @Bindable var model = model
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Adresse affichée dans la fenêtre du Spark")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextField("http://192.168.1.20:8765/?token=…", text: $model.sparkAddress)
+                .textFieldStyle(.roundedBorder)
+                .disabled(model.isBusy)
+            Text("Jeton, s'il n'est pas déjà dans l'adresse")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            SecureField("Le jeton", text: $model.sparkToken)
+                .textFieldStyle(.roundedBorder)
+                .disabled(model.isBusy)
+            Text("Sur le Spark : installez RAIW, lancez RAIW.bat, et copiez l'adresse que la fenêtre affiche. Laissez cette fenêtre ouverte pendant l'envoi.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let problem = model.sparkProblem, !model.items.isEmpty {
+                Text(problem)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     @ViewBuilder
@@ -276,7 +344,7 @@ struct WorkspaceView: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.prompt = "Ajouter"
-        panel.message = "Images, dossiers ou archives zip à traiter"
+        panel.message = "Photos, dossiers ou zip à traiter"
         guard panel.runModal() == .OK else { return }
         model.add(urls: panel.urls)
     }
@@ -287,7 +355,7 @@ struct WorkspaceView: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = "Choisir"
-        panel.message = "Dossier où écrire les images traitées"
+        panel.message = "Dossier où écrire les photos traitées"
         panel.directoryURL = model.outputDirectory
         guard panel.runModal() == .OK, let url = panel.url else { return }
         model.outputDirectory = url

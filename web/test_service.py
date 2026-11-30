@@ -357,7 +357,9 @@ class HttpTests(unittest.TestCase):
 
     def test_page_and_job_roundtrip(self):
         page = urllib.request.urlopen(f"http://127.0.0.1:{self.port}/").read().decode()
-        self.assertIn("Déposez des images", page)
+        self.assertIn("Déposez vos photos", page)
+        self.assertIn("Comment ça marche", page)
+        self.assertIn('id="synthid-choice" hidden', page)
         script = urllib.request.urlopen(f"http://127.0.0.1:{self.port}/static/app.js").read()
         self.assertIn(b"api/jobs", script)
         health = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/health").read())

@@ -1,54 +1,55 @@
 # disable-ia
 
-Interface locale pour les images que vous avez générées vous-même. L'application s'appelle **RAIW**. Elle retire une marque visible connue, les métadonnées d'IA, et, sur une carte NVIDIA, elle peut régénérer les pixels porteurs d'un SynthID.
+RAIW traite les photos que vous avez générées vous-même, sur votre ordinateur. Vous déposez des copies. Les photos d'origine ne sont pas modifiées.
 
-Tout se passe sur votre ordinateur. La page web écoute `http://127.0.0.1:8765/` et n'envoie pas les images ailleurs. Le moteur est [remove-ai-watermarks](https://github.com/wiltodelta/remove-ai-watermarks) (Apache-2.0, Victor Kuznetsov). Ce dépôt est l'interface : application Mac, page web, Windows, et Windows pour les cartes RTX, y compris le RTX Spark.
+Sur ce Mac, ou sur un Windows sans carte NVIDIA, le programme enlève un logo ou un texte qu'il reconnaît, puis les informations cachées du fichier. Il ne refait pas la photo. Une marque invisible dans l'image peut donc rester.
 
-**[Télécharger la 1.0.0](https://github.com/Ulrichfr/disable-ia/releases/latest)** · **[Tutoriel détaillé](docs/tuto-web.md)**
+Pour viser cette marque, la photo est refaite sur un ordinateur qui a une carte NVIDIA, en particulier un RTX Spark. Depuis le Mac, le choix **L'autre ordinateur** envoie des copies seulement vers l'adresse affichée par le Spark, sur votre réseau. Elles ne vont pas sur un site. Le résultat revient dans le dossier de sortie.
 
-## Ce que fait chaque traitement
+Le programme dit ce qu'il a pu faire. Il ne peut pas prouver que la marque invisible a disparu. Il ne vise pas les logos des agences photo, ni les images qui ne vous appartiennent pas.
 
-| Traitement | Ce qu'il fait |
+Le traitement vient de [remove-ai-watermarks](https://github.com/wiltodelta/remove-ai-watermarks) (Apache-2.0, Victor Kuznetsov). Ce dépôt est l'interface : application Mac, page web, Windows, et Windows pour les cartes RTX.
+
+**[Télécharger la 1.1.0](https://github.com/Ulrichfr/disable-ia/releases/latest)** · **[Tutoriel détaillé](docs/tuto-web.md)**
+
+## Ce que vous pouvez choisir
+
+| Choix | Ce qu'il fait |
 | --- | --- |
-| **Nettoyer** | Retire une marque visible connue, puis les métadonnées d'IA, puis relit le fichier. C'est le choix de départ. |
-| **Marques visibles** | Retire un logo ou un texte connu du moteur (Gemini, Doubao, Kling, et les autres détecteurs). |
-| **Métadonnées** | Retire C2PA, EXIF, XMP, IPTC et les étiquettes AIGC. Les pixels restent ceux du fichier. |
-| **Identifier** | Lit les signaux et n'écrit aucun fichier. |
-| **SynthID** | Régénère l'image avec le profil Google sur un GPU NVIDIA, puis retire les métadonnées. La case n'apparaît que si PyTorch voit la carte. |
+| **Logo et infos** | Enlève un logo ou un texte reconnu, puis les informations cachées du fichier. La photo n'est pas refaite. C'est le choix de départ. |
+| **Seulement le logo** | Enlève un logo ou un texte reconnu. La zone est reconstruite. |
+| **Seulement les infos** | Enlève les informations cachées du fichier. Les pixels ne changent pas. |
+| **Seulement regarder** | Dit ce que le fichier laisse lire. N'écrit aucune photo. |
+| **Refaire la photo** | Visible seulement si cet ordinateur a une carte NVIDIA. L'image est refaite, puis les informations du fichier partent. |
+| **L'autre ordinateur** | Dans l'application Mac. Envoie des copies au RTX Spark et ramène le résultat ici. |
 
-Un zip d'images est accepté partout. La page renvoie un zip de résultats. Sur Mac, **Zip des résultats** écrit l'archive dans le dossier de sortie. Les originaux ne sont pas écrasés.
+Un zip de photos est accepté partout. La page renvoie un zip de résultats. Sur Mac, **Zip des résultats** écrit l'archive dans le dossier de sortie.
 
-## Ce qui reste vrai après un passage
-
-Le contrôle local dit si un signal qu'il sait lire est encore dans le fichier. Une provenance inconnue veut dire que ces métadonnées et cette marque visible ne sont plus lisibles. Le moteur ne déclare jamais une photo naturelle.
-
-Le SynthID dans les pixels se retire en régénérant l'image. Cette étape demande NVIDIA CUDA. Sur un Mac, elle n'est pas lancée, et un résultat **Traité** ne veut pas dire que ce filigrane a disparu. Le programme n'a pas de décodeur SynthID : il peut lancer la régénération, il ne peut pas la confirmer ensuite.
-
-Un logo que le moteur ne connaît pas reste en place. Les filigranes d'agences photo et les images qui ne vous appartiennent pas sont hors sujet.
+Un logo que le programme ne connaît pas reste en place. Un résultat **Fait** veut dire que le fichier a été écrit et que le programme ne lit plus ce qu'il sait lire. Cela ne veut pas dire que la photo a l'air naturelle.
 
 ## Choisir une archive
 
 | Archive | Machine | Rôle |
 | --- | --- | --- |
-| `RAIW-mac.dmg` | Mac, macOS 14 ou plus récent | Glisser RAIW vers Applications. Le premier lancement installe le moteur. |
+| `RAIW-mac.dmg` | Mac, macOS 14 ou plus récent | Glisser RAIW vers Applications. Le premier lancement installe le traitement. |
 | `RAIW-mac.zip` | Mac | La même application, sans image disque. |
 | `RAIW-web.zip` | Mac | La page seule. Double-clic sur `install.command`. |
-| `RAIW-windows.zip` | Windows | La page, sans PyTorch CUDA. `installer.bat`, puis `RAIW.bat`. |
-| `RAIW-windows-nvidia.zip` | Windows, carte RTX | La même page, avec SynthID. PC x64 : PyTorch CUDA 12.8. RTX Spark (Windows ARM) : PyTorch CUDA 13.4 natif. |
+| `RAIW-windows.zip` | Windows | La page. Elle enlève le logo et les infos. Elle ne refait pas la photo. |
+| `RAIW-windows-nvidia.zip` | Windows, carte RTX | La même page, plus Refaire la photo. PC classique : CUDA 12.8. RTX Spark : CUDA 13.4. |
 
 L'application Swift ne se compile pas pour Windows. Sur Windows, RAIW est la page web lancée sur le PC. L'installeur Windows n'a pas été exécuté depuis le Mac qui a préparé ces archives : la vérification CUDA se fait à la fin de `installer.bat`, sur la machine qui a la carte.
 
 ## Trois démarrages
 
-**Mac.** Ouvrez `RAIW-mac.dmg`, glissez RAIW vers Applications. Au premier lancement, clic droit sur l'application, puis **Ouvrir**. Cliquez sur **Installer le moteur**, déposez vos images, laissez **Nettoyer**, lancez. Les résultats vont dans `~/Pictures/RAIW`.
+**Mac.** Ouvrez `RAIW-mac.dmg`, glissez RAIW vers Applications. Au premier lancement, clic droit sur l'application, puis **Ouvrir**. Cliquez sur **Installer le traitement**, déposez vos photos, laissez **Logo et infos**, lancez. Les résultats vont dans `~/Pictures/RAIW`. Pour refaire la photo, choisissez **L'autre ordinateur** et collez l'adresse affichée par le RTX Spark.
 
 **Windows, sans carte NVIDIA.** Décompressez `RAIW-windows.zip`. Installez [Git pour Windows](https://git-scm.com/download/win) si `git` est inconnu. Double-cliquez sur `installer.bat`, attendez la fin, puis sur `RAIW.bat`.
 
-**RTX, y compris le RTX Spark.** Décompressez `RAIW-windows-nvidia.zip`, pas l'archive web du Mac. Double-cliquez sur `installer.bat`. Quand la fenêtre affiche le nom de la carte, lancez `RAIW.bat`. Le traitement **SynthID** apparaît en haut de la page. Le pas à pas, le pilote et la différence entre un PC x64 et le Spark sont dans le [tutoriel](docs/tuto-web.md).
+**RTX, y compris le RTX Spark.** Décompressez `RAIW-windows-nvidia.zip`, pas l'archive web du Mac. Double-cliquez sur `installer.bat`. Quand la fenêtre affiche le nom de la carte, lancez `RAIW.bat`. Le choix **Refaire la photo** apparaît en haut de la page. Laissez cette fenêtre ouverte si le Mac doit lui envoyer des photos. Le pas à pas, le pilote et la différence entre un PC x64 et le Spark sont dans le [tutoriel](docs/tuto-web.md).
 
 ## Mettre à jour
 
-Le bouton **Mettre à jour**, dans l'application et sur la page, met à jour le moteur [remove-ai-watermarks](https://github.com/wiltodelta/remove-ai-watermarks). Il ne met pas à jour cette interface. Pour une nouvelle version de RAIW, reprenez l'archive sur la page [Releases](https://github.com/Ulrichfr/disable-ia/releases).
+Le bouton **Mettre à jour le traitement** met à jour [remove-ai-watermarks](https://github.com/wiltodelta/remove-ai-watermarks). Il ne met pas à jour cette interface. Pour une nouvelle version de RAIW, reprenez l'archive sur la page [Releases](https://github.com/Ulrichfr/disable-ia/releases).
 
 Sur un RTX Spark, ce bouton réinstalle le wheel ARM `torch 2.14.0+cu134`. Il ne le remplace pas par le wheel x64.
 

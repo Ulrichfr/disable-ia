@@ -1,10 +1,10 @@
 # Tutoriel RAIW
 
-RAIW traite des images sur votre ordinateur. La page du navigateur et l'application Mac parlent au même moteur. Rien n'est envoyé sur Internet pendant le traitement : le service écoute cette machine, à l'adresse http://127.0.0.1:8765/.
+RAIW traite des photos sur votre ordinateur. La page du navigateur et l'application Mac font la même chose. Rien n'est envoyé sur Internet pendant le traitement sur cette machine : la page écoute http://127.0.0.1:8765/.
 
-Le moteur sert pour les images que vous avez générées. Il ne vise pas les filigranes d'agences photo, ni les contenus qui ne vous appartiennent pas.
+Le programme sert pour les photos que vous avez générées. Il ne vise pas les logos des agences photo, ni les images qui ne vous appartiennent pas.
 
-Le moteur lui-même est le projet [remove-ai-watermarks](https://github.com/wiltodelta/remove-ai-watermarks). RAIW est l'interface. Le bouton **Mettre à jour** met à jour ce moteur. Pour une nouvelle interface, reprenez l'archive sur https://github.com/Ulrichfr/disable-ia/releases.
+Le traitement vient du projet [remove-ai-watermarks](https://github.com/wiltodelta/remove-ai-watermarks). RAIW est l'interface. Le bouton **Mettre à jour le traitement** met à jour ce traitement. Pour une nouvelle interface, reprenez l'archive sur https://github.com/Ulrichfr/disable-ia/releases.
 
 ## 1. Choisir le bon paquet
 
@@ -12,9 +12,9 @@ Le moteur lui-même est le projet [remove-ai-watermarks](https://github.com/wilt
 | --- | --- | --- |
 | Mac, et vous voulez l'application | `RAIW-mac.dmg` | RAIW dans le dossier Applications. |
 | Mac, et vous voulez seulement la page | `RAIW-web.zip` | Un double-clic sur `install.command`. |
-| Windows, sans carte NVIDIA | `RAIW-windows.zip` | La page. Nettoyer, marques visibles, métadonnées, identifier. |
-| Windows avec une RTX 20, 30, 40 ou 50 | `RAIW-windows-nvidia.zip` | La même page, plus le traitement SynthID. PyTorch CUDA 12.8. |
-| RTX Spark (Windows 11 sur ARM) | `RAIW-windows-nvidia.zip` | La même page. L'installeur reconnaît ARM et pose PyTorch CUDA 13.4 natif. |
+| Windows, sans carte NVIDIA | `RAIW-windows.zip` | La page. Logo et infos. Elle ne refait pas la photo. |
+| Windows avec une RTX 20, 30, 40 ou 50 | `RAIW-windows-nvidia.zip` | La même page, plus Refaire la photo. CUDA 12.8. |
+| RTX Spark (Windows 11 sur ARM) | `RAIW-windows-nvidia.zip` | La même page. L'installeur reconnaît ARM et pose CUDA 13.4. |
 
 `RAIW-web.zip` est le paquet Mac. Il ne s'installe pas sur le Spark. Le DGX Spark, sous Linux, n'est pas ce paquet non plus : le RTX Spark visé ici est le PC Windows sur ARM.
 
@@ -25,13 +25,25 @@ Le moteur lui-même est le projet [remove-ai-watermarks](https://github.com/wilt
 1. Ouvrez `RAIW-mac.dmg`.
 2. Glissez **RAIW** vers le dossier **Applications**.
 3. Au premier lancement, macOS peut bloquer une application signée localement. Clic droit sur RAIW, puis **Ouvrir**, puis confirmez.
-4. Cliquez sur **Installer le moteur**. Il faut une connexion. Le script installe [uv](https://docs.astral.sh/uv/) s'il manque, Python 3.12, et une copie partielle du moteur dans `~/Library/Application Support/RAIW`.
+4. Cliquez sur **Installer le traitement**. Il faut une connexion. Le script installe ce qu'il faut dans `~/Library/Application Support/RAIW`.
 5. Déposez des images, un dossier ou un zip. Le dossier de sortie proposé est `~/Pictures/RAIW`.
-6. Laissez **Nettoyer**, puis lancez.
+6. Laissez **Logo et infos**, puis lancez.
 
 Les originaux ne sont pas écrasés. Si un résultat porterait le même nom qu'un fichier déjà présent, RAIW ajoute un suffixe.
 
-**Zip des résultats** écrit une archive `RAIW-` suivie de la date, dans le dossier de sortie. **Service web** ouvre la page de ce tutoriel sur la même machine. **Mettre à jour** récupère la dernière version du moteur.
+**Zip des résultats** écrit une archive `RAIW-` suivie de la date, dans le dossier de sortie. **Page sur ce Mac** ouvre cette page dans le navigateur. Elle écoute seulement ce Mac. **Mettre à jour** récupère la dernière version du traitement. Vos photos ne partent pas.
+
+### Envoyer les photos au RTX Spark
+
+Ce Mac enlève le logo et les informations du fichier. Il ne refait pas la photo. Pour viser la marque invisible, l'application peut envoyer des copies à l'autre ordinateur.
+
+1. Sur le Spark, installez `RAIW-windows-nvidia.zip`, lancez `RAIW.bat`, et laissez la fenêtre ouverte. Elle affiche une adresse avec un jeton, de la forme `http://192.168.x.x:8765/?token=…`.
+2. Sur le Mac, dans RAIW, choisissez **L'autre ordinateur**.
+3. Collez cette adresse. Si le jeton est déjà dedans, le second champ peut rester vide.
+4. Déposez les photos et cliquez sur **Envoyer à l'autre ordinateur**.
+5. Les originaux restent sur le Mac. Les copies traversent votre réseau, pas un site internet. Les résultats reviennent dans le dossier de sortie.
+
+Le premier envoi est long : le Spark télécharge les modèles. Le programme dit ce qu'il a fait. Il ne peut pas prouver que la marque invisible a disparu.
 
 ### La page seule
 
@@ -57,7 +69,7 @@ Puis ouvrez http://127.0.0.1:8765/.
 3. Double-cliquez sur `installer.bat`. La fenêtre installe uv, Python 3.12 et le moteur dans `%LOCALAPPDATA%\RAIW`. Attendez le message de fin.
 4. Double-cliquez sur `RAIW.bat`. Le navigateur s'ouvre sur http://127.0.0.1:8765/.
 
-Cet installeur ne télécharge pas PyTorch CUDA. Le traitement SynthID n'y apparaît pas.
+Cet installeur ne permet pas de refaire la photo. Ce choix n'y apparaît pas.
 
 Pour arrêter, fermez la fenêtre noire titrée RAIW.
 
@@ -83,30 +95,30 @@ Le RTX Spark est un Windows 11 sur ARM, puce GB10. Le même `installer.bat` le r
 6. À la fin, la fenêtre doit montrer `"cuda": true` et une version qui contient `2.14.0+cu134`.
 7. Double-cliquez sur `RAIW.bat`.
 
-Le haut de la page affiche le nom de la carte. Le traitement **SynthID** apparaît seulement dans ce cas. **Mettre à jour** conserve ce wheel ARM. Il ne le remplace pas par le wheel x64.
+Le haut de la page affiche le nom de la carte. Le choix **Refaire la photo** apparaît seulement dans ce cas. **Mettre à jour le traitement** conserve la version prévue pour le Spark. Il ne la remplace pas par celle d'un PC classique.
 
-Le Spark partage sa mémoire avec le système, jusqu'à 128 Go selon le modèle. Le premier fichier SynthID télécharge les modèles, plusieurs dizaines de gigaoctets, dans `%LOCALAPPDATA%\RAIW\huggingface`. Prévoyez cette place libre avant de lancer.
+Le Spark partage sa mémoire avec le système, jusqu'à 128 Go selon le modèle. Le premier passage **Refaire la photo** télécharge les modèles, plusieurs dizaines de gigaoctets, dans `%LOCALAPPDATA%\RAIW\huggingface`. Prévoyez cette place libre avant de lancer.
 
 ## 5. Premier passage, image par image
 
 Faites ce parcours sur une copie, avec une image que vous avez générée.
 
 1. Ouvrez la page, ou l'application.
-2. Déposez une seule image.
-3. Choisissez **Identifier** et lancez. Le rapport s'affiche. Aucun fichier n'est écrit. Notez les signaux cités : métadonnées, marque visible, ou l'absence de signal lisible.
-4. Revenez sur **Nettoyer**. Laissez le remplissage sur **MI-GAN** pour un premier essai.
-5. Lancez. Le premier passage avec MI-GAN télécharge le modèle. La barre peut sembler immobile pendant ce téléchargement.
-6. Lisez l'état sous le nom. **Traité** veut dire qu'un fichier a été écrit et que le contrôle local ne lit plus de signal. **Signal restant** veut dire qu'un fichier a été écrit et qu'un signal est encore nommé dans le détail.
+2. Déposez une seule photo.
+3. Choisissez **Seulement regarder** et lancez. Le rapport s'affiche. Aucune photo n'est écrite.
+4. Revenez sur **Logo et infos**. Laissez **Reconstruire la zone du logo** sur **Équilibré**.
+5. Lancez. Le premier passage télécharge un modèle. La barre peut sembler immobile pendant ce téléchargement.
+6. Lisez l'état sous le nom. **Fait** veut dire qu'une photo a été écrite et que le programme ne lit plus ce qu'il sait lire. **Il reste quelque chose** veut dire qu'une photo a été écrite et que le détail nomme encore quelque chose.
 7. Téléchargez le résultat, ou, sur Mac, cliquez sur **Zip des résultats**.
-8. Passez le fichier obtenu dans **Identifier**. Comparez avec le premier rapport.
+8. Passez la photo obtenue dans **Seulement regarder**. Comparez avec le premier rapport.
 
-Ce second rapport dit ce que le moteur sait encore lire. Il ne dit pas que la photo a l'air naturelle, et il ne dit pas que le SynthID a quitté les pixels. Sur un Mac, les pixels SynthID sont encore là.
+Ce second rapport dit ce que le programme sait encore lire. Il ne dit pas que la photo a l'air naturelle. Sur ce Mac, la marque invisible dans l'image est encore là : la photo n'a pas été refaite.
 
-Sur une carte NVIDIA, après ce parcours, vous pouvez ajouter un passage **SynthID** sur une copie. Le premier fichier de ce mode télécharge un autre jeu de modèles, beaucoup plus lourd. Le résultat est une image régénérée, puis débarrassée de ses métadonnées. Le détail le rappelle : le programme ne peut pas relire le SynthID dans les pixels.
+Sur une carte NVIDIA, après ce parcours, vous pouvez choisir **Refaire la photo** sur une copie. Le premier fichier télécharge un autre jeu de modèles, beaucoup plus lourd. Le résultat est une image refaite, puis débarrassée des informations du fichier. Le détail le rappelle : le programme ne peut pas vérifier que la marque invisible a disparu.
 
 ## 6. Déposer un lot
 
-La zone indique **Déposez des images ou un zip, ou cliquez pour les choisir**.
+La zone indique **Déposez vos photos, ou un zip qui les contient**.
 
 - Glissez plusieurs fichiers, ou cliquez pour les choisir.
 - Un dossier entier se dépose dans l'application Mac. La page web prend des fichiers et des zip.
@@ -121,78 +133,78 @@ La page travaille sur des copies. L'application écrit dans le dossier de sortie
 
 | Traitement | Effet |
 | --- | --- |
-| **Nettoyer** | Marque visible connue, puis métadonnées d'IA, puis relecture. Choix coché au départ. |
-| **Marques visibles** | Logo ou texte connu. |
-| **Métadonnées** | C2PA, EXIF, XMP, IPTC, étiquettes AIGC. Les pixels ne changent pas. |
-| **Identifier** | Rapport seul. |
-| **SynthID** | Visible seulement si la carte NVIDIA est reconnue. Régénération, puis métadonnées. |
+| **Logo et infos** | Logo ou texte reconnu, puis informations cachées du fichier, puis relecture. Choix coché au départ. La photo n'est pas refaite. |
+| **Seulement le logo** | Logo ou texte reconnu. La zone est reconstruite. |
+| **Seulement les infos** | Informations cachées du fichier. Les pixels ne changent pas. |
+| **Seulement regarder** | Rapport seul. |
+| **Refaire la photo** | Visible seulement si cet ordinateur a une carte NVIDIA. L'image est refaite, puis les informations du fichier partent. |
 
-Une phrase sous les choix rappelle l'effet du traitement sélectionné. Le bouton du bas prend le nom de l'action : **Nettoyer**, **Retirer les marques**, **Retirer les métadonnées**, **Identifier** ou **Retirer SynthID**.
+Une phrase sous les choix rappelle l'effet. Le bouton du bas prend le nom de l'action : **Lancer sur cet ordinateur**, **Enlever le logo**, **Enlever les infos**, **Regarder** ou **Refaire la photo**. Sur Mac, les boutons disent **Lancer sur ce Mac** et **Envoyer à l'autre ordinateur**.
 
-### Remplissage
+### Reconstruire la zone du logo
 
-**Nettoyer** et **Marques visibles** montrent le menu **Remplissage**. Il reconstruit la zone d'un logo retiré.
+**Logo et infos** et **Seulement le logo** montrent ce menu. Il reconstruit l'endroit où le logo a été enlevé.
 
-- **MI-GAN** est le choix de départ. Le modèle se télécharge au premier usage.
-- **LaMa** est plus fidèle et demande environ 4,7 Go de mémoire.
-- **OpenCV** ne télécharge rien. Le rendu est moins fidèle sur les textures.
-- **Automatique** prend LaMa s'il est disponible, sinon MI-GAN, sinon OpenCV.
+- **Équilibré** est le choix de départ. Le premier usage télécharge un modèle.
+- **Plus soigné** demande beaucoup de mémoire, environ 4,7 Go.
+- **Simple** ne télécharge rien. Le rendu est plus grossier.
+- **Au choix** prend le plus soigné s'il est là, sinon l'équilibré, sinon le simple.
 
-**Marques visibles** a aussi la case **Retirer aussi les métadonnées d'IA**. Elle est cochée au départ.
+**Seulement le logo** a aussi la case **Enlever aussi les informations cachées du fichier**. Elle est cochée au départ.
 
-**Métadonnées** a la case **Conserver l'auteur, le titre et les champs ordinaires**. Cochée, elle garde ces champs. Décochée, le fichier ressort sans métadonnées.
+**Seulement les infos** a la case **Garder l'auteur et le titre**. Cochée, elle garde ces champs.
 
-**Nettoyer** retire toujours les métadonnées d'IA, y compris l'auteur et le titre s'ils portent une trace de générateur.
+**Logo et infos** enlève toujours les informations cachées du fichier.
 
 ## 8. Lire le résultat
 
 1. Cliquez sur le bouton d'action.
 2. Le lot affiche une progression, `1 / 3` par exemple. Un seul traitement tourne à la fois.
 3. Chaque image montre la source et, quand un fichier a été écrit, le résultat.
-4. **Télécharger** enregistre une image. **Télécharger le lot** enregistre un zip de tous les résultats.
+4. **Télécharger cette photo** enregistre une photo. **Télécharger toutes les photos** enregistre un zip de tous les résultats.
 
 Les états :
 
-- **Traité** : un fichier a été écrit, et le contrôle local ne lit plus de signal.
-- **Signal restant** : un fichier a été écrit, et un signal est encore lu. Le détail le nomme.
-- **Pas de marque visible** : le mode Marques visibles n'a rien trouvé. Aucun fichier n'est écrit dans ce mode.
-- **Identifié** : le rapport s'affiche, sans fichier produit.
+- **Fait** : une photo a été écrite, et le programme ne lit plus ce qu'il sait lire.
+- **Il reste quelque chose** : une photo a été écrite, et le détail nomme encore quelque chose.
+- **Pas de logo trouvé** : **Seulement le logo** n'a rien trouvé. Aucune photo n'est écrite dans ce cas.
+- **Regardé** : le rapport s'affiche, sans photo produite.
 - **Échec** : le détail sous le nom explique l'erreur.
 - **Annulé** : vous avez cliqué sur **Arrêter**.
 
-**Arrêter** interrompt l'image en cours et laisse les suivantes de côté. Les images déjà terminées restent téléchargeables.
+**Arrêter** interrompt la photo en cours et laisse les suivantes de côté. Les photos déjà terminées restent téléchargeables.
 
-Après **Nettoyer**, une phrase du genre « Métadonnées d'IA retirées. Le contrôle local ne lit plus de signal. » veut dire que les traces que le moteur sait lire ont disparu du fichier. **Provenance inconnue** veut dire la même chose côté identification. Le moteur ne peut pas affirmer que la photo a l'air naturelle.
+Après **Logo et infos**, le détail dit ce qui a été enlevé. Le programme ne peut pas affirmer que la photo a l'air naturelle.
 
-Après **SynthID**, la phrase rappelle que la régénération CUDA est terminée et que le programme ne peut pas relire le SynthID. Si le contrôle lit encore une métadonnée ou une marque, l'état reste **Signal restant**.
+Après **Refaire la photo**, la phrase rappelle que l'image a été refaite et que le programme ne peut pas vérifier que la marque invisible a disparu. S'il lit encore quelque chose, l'état reste **Il reste quelque chose**.
 
-## 9. Le SynthID, en clair
+## 9. La marque invisible, en clair
 
-Le SynthID est un filigrane dans les pixels. Le retirer régénère l'image. Cette régénération demande un GPU NVIDIA et le profil installé par `RAIW-windows-nvidia.zip`.
+Certaines photos générées portent une marque dans l'image elle-même. Les fabricants l'appellent parfois SynthID. L'enlever demande de refaire la photo. Cela se fait sur un ordinateur qui a une carte NVIDIA, avec le paquet `RAIW-windows-nvidia.zip`.
 
-Sur un Mac, et avec le paquet Windows sans NVIDIA, cette étape n'est pas lancée. Un **Traité** de **Nettoyer** ne la remplace pas.
+Sur un Mac, et avec le paquet Windows sans cette carte, cette étape n'est pas lancée. Un résultat **Fait** de **Logo et infos** ne la remplace pas.
 
-Le programme n'a pas de décodeur local. Il ne peut pas vous montrer « filigrane présent » puis « filigrane absent » dans les pixels. Il peut lancer la régénération prévue par le moteur, avec le profil Google, puis retirer les métadonnées.
+Le programme ne peut pas vous montrer « marque présente », puis « marque absente ». Il peut refaire la photo, puis enlever les informations du fichier. Il ne peut pas vérifier ensuite que la marque a disparu.
 
-Le premier fichier télécharge les modèles dans le dossier `huggingface` cité plus bas. Une carte avec 12 Go de mémoire est le cas confortable pour un PC classique. Une carte plus petite peut échouer faute de mémoire : le moteur décharge une partie du modèle, sans garantie. Sur le Spark, la mémoire unifiée est bien plus large. Le temps du premier fichier se compte en téléchargement, puis en calcul.
+Le premier fichier télécharge les modèles dans le dossier `huggingface` cité plus bas. Une carte avec 12 Go de mémoire est le cas confortable pour un PC classique. Une carte plus petite peut échouer faute de mémoire. Sur le Spark, la mémoire est bien plus large. Le temps du premier fichier se compte en téléchargement, puis en calcul.
 
-Nommer le vendeur Google lance le profil même quand le contrôle local n'a rien lu. C'est le comportement du moteur pour ce traitement. Réservez-le aux images que vous avez générées.
+Réservez **Refaire la photo** aux images que vous avez générées.
 
-## 10. Mettre à jour le moteur
+## 10. Mettre à jour le traitement
 
-Le haut de la page affiche la version, par exemple `v0.78.0`, et un court numéro de commit. **Mettre à jour** interroge le dépôt du moteur, remplace la copie locale, et réinstalle les bibliothèques. Attendez la fin avant de lancer un lot. Un lot déjà en cours bloque la mise à jour.
+Le haut de la page affiche la version du traitement, par exemple `Traitement version 0.78.0`. **Mettre à jour le traitement** récupère la dernière version, remplace la copie locale, et réinstalle ce qu'il faut. Attendez la fin avant de lancer un lot. Un lot déjà en cours bloque la mise à jour.
 
 Ce bouton ne télécharge pas une nouvelle version de l'application RAIW. Celle-ci se reprend sur la page des releases de disable-ia.
 
 Sur un PC x64 avec le paquet NVIDIA, la mise à jour réinstalle PyTorch CUDA 12.8 après les bibliothèques, pour qu'un wheel CPU ne prenne pas sa place. Sur un RTX Spark, elle réinstalle `torch 2.14.0+cu134` et `torchvision 0.29.0+cu134` avant les bibliothèques, et elle fige ces versions pour que l'installation suivante ne les remplace pas.
 
-## 11. Arrêter le service
+## 11. Arrêter la page
 
 - Paquet Mac : fermez la fenêtre du Terminal ouverte par `install.command`.
-- Application Mac : le service lancé par **Service web** s'arrête avec l'application. Une fenêtre de Terminal lancée à part se ferme à part.
+- Application Mac : la page lancée par **Page sur ce Mac** s'arrête avec l'application. Une fenêtre de Terminal lancée à part se ferme à part.
 - Windows : fermez la fenêtre noire titrée RAIW.
 
-La page ne répond plus ensuite. Relancez `install.command`, **Service web** ou `RAIW.bat` pour la rouvrir.
+La page ne répond plus ensuite. Relancez `install.command`, **Page sur ce Mac** ou `RAIW.bat` pour la rouvrir.
 
 ## 12. Ouvrir la page aux autres appareils du réseau
 
@@ -213,18 +225,18 @@ Les images déposées dans la page sont des copies. Elles restent deux jours, pu
 - Mac : `~/Library/Application Support/RAIW/web-jobs`
 - Windows : `%LOCALAPPDATA%\RAIW\web-jobs`
 
-Les modèles MI-GAN, LaMa, et les modèles de la régénération NVIDIA se rangent à côté, dans le dossier `huggingface`.
+Les modèles téléchargés pour reconstruire un logo, ou pour refaire la photo, se rangent à côté, dans le dossier `huggingface`.
 
 L'application Mac écrit les résultats dans le dossier choisi, `~/Pictures/RAIW` par défaut. Le moteur et Python restent dans `~/Library/Application Support/RAIW` sur Mac, et dans `%LOCALAPPDATA%\RAIW` sur Windows.
 
 ## 14. En cas de blocage
 
 - La page ne s'ouvre pas. Le Terminal, ou la fenêtre RAIW, doit rester ouvert. L'adresse est http://127.0.0.1:8765/. Si une autre fenêtre utilise déjà ce port, fermez l'ancien service avant d'en lancer un nouveau.
-- « Le moteur n'est pas installé ». Relancez `install.command` ou `installer.bat`, et attendez la fin. Il faut Git et une connexion pour le premier téléchargement.
+- « Le traitement n'est pas installé ». Relancez `install.command` ou `installer.bat`, et attendez la fin. Il faut Git et une connexion pour le premier téléchargement.
 - macOS refuse `install.command` ou RAIW.app. Clic droit, **Ouvrir**.
-- Le premier **Nettoyer** avec MI-GAN ou LaMa télécharge un modèle. La barre avance peu pendant ce téléchargement.
-- Un lot de plus de 40 images, ou un fichier de plus de 80 Mo, est refusé. Découpez le lot.
-- **SynthID** n'apparaît pas. Le paquet doit être `RAIW-windows-nvidia.zip`, `installer.bat` doit s'être terminé avec `"cuda": true`, et la page doit avoir été rouverte avec `RAIW.bat`. Sur un Mac, la case reste masquée : c'est prévu.
+- Le premier **Logo et infos** avec **Équilibré** ou **Plus soigné** télécharge un modèle. La barre avance peu pendant ce téléchargement.
+- Un lot de plus de 40 photos, ou un fichier de plus de 80 Mo, est refusé. Découpez le lot.
+- **Refaire la photo** n'apparaît pas. Le paquet doit être `RAIW-windows-nvidia.zip`, `installer.bat` doit avoir vu la carte, et la page doit avoir été rouverte avec `RAIW.bat`. Sur un Mac, le choix reste masqué : pour viser la marque, utilisez **L'autre ordinateur**.
 - Sur le Spark, l'installeur parle d'un `uv` x64 ou d'un Python qui n'est pas ARM64. Retirez le `uv` x64 du PATH, supprimez le dossier `%LOCALAPPDATA%\RAIW\venv` si le message le demande, puis relancez `installer.bat`.
 - Sur le Spark, le pilote annonce une CUDA inférieure à 13.4. Installez le pilote RTX Spark, redémarrez, relancez `installer.bat`.
 - La régénération échoue faute de mémoire ou de place disque. Libérez plusieurs dizaines de gigaoctets pour les modèles, puis relancez une seule image.

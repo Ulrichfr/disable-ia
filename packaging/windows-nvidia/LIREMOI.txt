@@ -1,6 +1,6 @@
 RAIW pour Windows, cartes NVIDIA RTX
 
-Cette installation prépare le retrait SynthID. Elle demande une carte NVIDIA.
+Cette installation permet de refaire la photo, pour viser la marque invisible. Elle demande une carte NVIDIA.
 
 Sur un PC classique, nvidia-smi doit annoncer CUDA 12.8 ou plus récent. Les RTX 20, 30, 40 et 50 sont visées. L'installeur pose alors PyTorch CUDA 12.8.
 
@@ -11,12 +11,12 @@ Un pilote trop ancien doit être mis à jour depuis le site NVIDIA avant de lanc
 1. Installez Git pour Windows si la commande git est inconnue : https://git-scm.com/download/win
 2. Double-cliquez sur installer.bat. Le script installe uv, Python 3.12, le moteur, PyTorch CUDA et le profil qwen-zimage. Sur un PC x64 c'est CUDA 12.8. Sur un RTX Spark c'est CUDA 13.4 en ARM64. Comptez plusieurs gigaoctets.
 3. À la fin, le script vérifie que PyTorch voit la carte. S'il affiche le nom du GPU, double-cliquez sur RAIW.bat.
-4. La page http://127.0.0.1:8765/ affiche le nom de la carte. Le traitement SynthID apparaît seulement dans ce cas.
+4. La page http://127.0.0.1:8765/ affiche le nom de la carte. Le choix Refaire la photo apparaît seulement dans ce cas.
 
-SynthID régénère les pixels avec le profil Google, puis retire les métadonnées. Le premier fichier télécharge les modèles dans %LOCALAPPDATA%\RAIW\huggingface. Prévoyez plusieurs dizaines de gigaoctets libres. Une carte avec 12 Go de mémoire ou plus est le cas confortable. Une carte plus petite peut échouer faute de mémoire : le moteur décharge une partie du modèle, sans garantie.
+Refaire la photo reconstruit l'image, puis enlève les informations cachées du fichier. Le premier fichier télécharge les modèles dans %LOCALAPPDATA%\RAIW\huggingface. Prévoyez plusieurs dizaines de gigaoctets libres. Une carte avec 12 Go de mémoire ou plus est le cas confortable. Une carte plus petite peut échouer faute de mémoire.
 
-Le programme ne possède pas de décodeur SynthID. Il peut lancer la régénération CUDA. Il ne peut pas confirmer ensuite que le filigrane a disparu des pixels.
+Le programme ne peut pas vérifier ensuite que la marque invisible a disparu.
 
-La page garde aussi Nettoyer, les marques visibles, les métadonnées et les archives zip. Fermez la fenêtre noire titrée RAIW pour arrêter le service.
+La page garde aussi Logo et infos, Seulement le logo, Seulement les infos, et les archives zip. Fermez la fenêtre noire titrée RAIW pour arrêter la page. Sur le Mac, collez l'adresse affichée par cette fenêtre dans L'autre ordinateur. Laissez la fenêtre ouverte pendant l'envoi.
 
 Ce paquet n'a pas été exécuté sur un Mac : la vérification CUDA se fait sur le PC Windows, à la fin de installer.bat. Le bouton Mettre à jour conserve le wheel du Spark. Il ne le remplace pas par le wheel x64.

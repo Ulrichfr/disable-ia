@@ -10,42 +10,51 @@
   <header>
     <div>
       <p class="mark">RAIW</p>
-      <p id="engine-line">Lecture du moteur…</p>
+      <p id="engine-line">Lecture…</p>
     </div>
-    <button id="update" type="button">Mettre à jour</button>
+    <button id="update" type="button">Mettre à jour le traitement</button>
   </header>
   <main>
+    <section class="explain">
+      <h2>Comment ça marche</h2>
+      <ol>
+        <li>Vous déposez des copies. Les photos d'origine ne sont pas modifiées. Rien n'est envoyé sur Internet : cette page travaille sur l'ordinateur qui l'affiche.</li>
+        <li><strong>Logo et infos</strong> enlève un logo ou un texte que le programme reconnaît, puis les informations cachées du fichier. La photo elle-même n'est pas refaite.</li>
+        <li id="pixel-step">Refaire la photo n'est proposé que si cet ordinateur a la carte qu'il faut. Sinon, une marque invisible dans l'image peut rester, et le programme ne peut pas la lire.</li>
+        <li>Vous récupérez les résultats ici. Le programme dit ce qu'il a pu faire. Il ne peut pas prouver que la marque invisible a disparu. Les copies déposées dans la page restent deux jours, puis elles sont effacées.</li>
+      </ol>
+    </section>
     <section class="composer">
       <form id="form">
         <label class="drop" id="drop">
           <input id="files" type="file" accept="image/*,.zip,application/zip,.heic,.heif,.tif,.tiff,.avif,.jxl,.dng" multiple>
-          <span>Déposez des images ou un zip, ou cliquez pour les choisir</span>
+          <span>Déposez vos photos, ou un zip qui les contient</span>
         </label>
         <ul id="file-list" class="file-list"></ul>
-        <div class="choices" role="radiogroup" aria-label="Traitement">
-          <label><input type="radio" name="mode" value="clean" checked> Nettoyer</label>
-          <label><input type="radio" name="mode" value="visible"> Marques visibles</label>
-          <label><input type="radio" name="mode" value="metadata"> Métadonnées</label>
-          <label><input type="radio" name="mode" value="identify"> Identifier</label>
-          <label id="synthid-choice" hidden><input type="radio" name="mode" value="synthid"> SynthID</label>
+        <div class="choices" role="radiogroup" aria-label="Que faire">
+          <label><input type="radio" name="mode" value="clean" checked> Logo et infos</label>
+          <label><input type="radio" name="mode" value="visible"> Seulement le logo</label>
+          <label><input type="radio" name="mode" value="metadata"> Seulement les infos</label>
+          <label><input type="radio" name="mode" value="identify"> Seulement regarder</label>
+          <label id="synthid-choice" hidden><input type="radio" name="mode" value="synthid"> Refaire la photo</label>
         </div>
         <p id="mode-help" class="help"></p>
         <label class="field" id="backend-field">
-          Remplissage
+          Reconstruire la zone du logo
           <select id="backend" name="backend">
-            <option value="migan" selected>MI-GAN</option>
-            <option value="lama">LaMa</option>
-            <option value="cv2">OpenCV</option>
-            <option value="auto">Automatique</option>
+            <option value="migan" selected>Équilibré</option>
+            <option value="lama">Plus soigné</option>
+            <option value="cv2">Simple</option>
+            <option value="auto">Au choix</option>
           </select>
+          <span id="fill-help" class="help"></span>
         </label>
-        <label class="check" id="strip-field"><input id="strip" type="checkbox" checked> Retirer aussi les métadonnées d'IA</label>
-        <label class="check" id="keep-field"><input id="keep" type="checkbox" checked> Conserver l'auteur, le titre et les champs ordinaires</label>
+        <label class="check" id="strip-field"><input id="strip" type="checkbox" checked> Enlever aussi les informations cachées du fichier</label>
+        <label class="check" id="keep-field"><input id="keep" type="checkbox" checked> Garder l'auteur et le titre</label>
         <div class="actions">
-          <button id="start" type="submit">Retirer les marques</button>
+          <button id="start" type="submit">Lancer</button>
           <button id="cancel" type="button" hidden>Arrêter</button>
         </div>
-        <p class="note">Pour les images que vous avez générées. Nettoyer retire les marques visibles connues et les métadonnées d'IA, puis relit le fichier. Le SynthID dans les pixels demande un GPU NVIDIA et reste en place sur ce Mac.</p>
       </form>
     </section>
     <section id="job" class="job" hidden></section>

@@ -120,3 +120,54 @@ import Testing
     let found = ImageFiles.collect(from: [archive]).map(\.lastPathComponent).sorted()
     #expect(found == ["a.PNG", "b.jpg"])
 }
+
+@Test func sparkAddressReadsTheTokenFromThePrintedURL() throws {
+    let parsed = try SparkAddress.parse(
+        address: "http://192.168.1.20:8765/?token=abc-def",
+        token: ""
+    ).get()
+    #expect(parsed.token == "abc-def")
+    #expect(parsed.origin.absoluteString == "http://192.168.1.20:8765")
+}
+
+@Test func sparkAddressKeepsASeparateTokenAndAddsThePort() throws {
+    let parsed = try SparkAddress.parse(address: "http://spark.local", token: "secret").get()
+    #expect(parsed.origin.absoluteString == "http://spark.local:8765")
+    #expect(parsed.token == "secret")
+}
+
+@Test func sparkAddressRejectsAnotherWebsite() {
+    #expect(SparkAddress.parse(address: "https://example.com/photos", token: "secret") == .failure(.badAddress))
+    #expect(SparkAddress.parse(address: "http://192.168.1.20:8765", token: "") == .failure(.emptyToken))
+}
+
+@Test func sparkSubmitStaysOnTheGivenComputer() throws {
+    let address = try SparkAddress.parse(address: "http://192.168.1.20:8765", token: "secret").get()
+    let request = SparkWire.submitRequest(
+        address: address,
+        files: [SparkUpload(name: "photo.png", data: Data("png".utf8))]
+    )
+    #expect(request.url?.absoluteString == "http://192.168.1.20:8765/api/jobs")
+    #expect(request.value(forHTTPHeaderField: "X-RAIW-Token") == "secret")
+    #expect(request.url?.query == nil)
+    let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+    #expect(body.contains("name=\"mode\""))
+    #expect(body.contains("synthid"))
+    #expect(body.contains("filename=\"photo.png\""))
+    #expect(!body.contains("secret"))
+}
+
+@Test func sparkNamesNumberDuplicates() {
+    #expect(SparkNames.batchNames(["photo.png", "photo.png"]) == ["photo.png", "photo-2.png"])
+}
+
+@Test func sparkReplyReadsAFinishedPhoto() throws {
+    let raw = #"{"id":"0123456789abcdef0123456789abcdef","status":"done","processed":1,"total":1,"items":[{"id":"0","name":"photo.png","state":"cleaned","detail":"Régénération CUDA terminée.","has_output":true}]}"#
+    let snapshot = try #require(SparkReply.snapshot(data: Data(raw.utf8)))
+    #expect(snapshot.isFinished)
+    #expect(snapshot.items[0].hasOutput)
+    let address = try SparkAddress.parse(address: "http://10.0.0.2:8765", token: "t").get()
+    let output = SparkWire.outputRequest(address: address, jobID: snapshot.id, itemID: "0")
+    #expect(output?.url?.absoluteString == "http://10.0.0.2:8765/api/jobs/0123456789abcdef0123456789abcdef/items/0/output?download=1")
+    #expect(SparkReply.snapshot(data: Data(#"{"id":"not-a-job","status":"done","processed":0,"total":0,"items":[]}"#.utf8)) == nil)
+}
