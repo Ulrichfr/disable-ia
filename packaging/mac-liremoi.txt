@@ -1,0 +1,11 @@
+RAIW pour Mac
+
+1. Ouvrez RAIW.app. Au premier lancement, macOS peut demander de confirmer l'ouverture : clic droit sur l'application, puis Ouvrir.
+2. Cliquez sur Installer le moteur. Il faut une connexion réseau. L'installation place Python 3.12 et le moteur dans ~/Library/Application Support/RAIW.
+3. Déposez vos images, laissez le traitement Nettoyer, puis lancez. Les originaux ne sont pas écrasés. Les résultats vont dans ~/Pictures/RAIW.
+
+Nettoyer retire une marque visible connue et les métadonnées d'IA (C2PA, EXIF, XMP, IPTC, AIGC), puis relit le fichier. Le contrôle dit seulement si un signal lisible reste. Le SynthID dans les pixels demande un GPU NVIDIA. Ce Mac le laisse en place.
+
+Le moteur sert pour les images que vous avez générées. Il ne vise pas les filigranes d'agences photo.
+
+Le bouton Service web ouvre la même page en local, sur http://127.0.0.1:8765/.

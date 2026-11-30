@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAIW</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="mark">RAIW</p>
+      <p id="engine-line">Lecture du moteur…</p>
+    </div>
+    <button id="update" type="button">Mettre à jour</button>
+  </header>
+  <main>
+    <section class="composer">
+      <form id="form">
+        <label class="drop" id="drop">
+          <input id="files" type="file" accept="image/*,.zip,application/zip,.heic,.heif,.tif,.tiff,.avif,.jxl,.dng" multiple>
+          <span>Déposez des images ou un zip, ou cliquez pour les choisir</span>
+        </label>
+        <ul id="file-list" class="file-list"></ul>
+        <div class="choices" role="radiogroup" aria-label="Traitement">
+          <label><input type="radio" name="mode" value="clean" checked> Nettoyer</label>
+          <label><input type="radio" name="mode" value="visible"> Marques visibles</label>
+          <label><input type="radio" name="mode" value="metadata"> Métadonnées</label>
+          <label><input type="radio" name="mode" value="identify"> Identifier</label>
+          <label id="synthid-choice" hidden><input type="radio" name="mode" value="synthid"> SynthID</label>
+        </div>
+        <p id="mode-help" class="help"></p>
+        <label class="field" id="backend-field">
+          Remplissage
+          <select id="backend" name="backend">
+            <option value="migan" selected>MI-GAN</option>
+            <option value="lama">LaMa</option>
+            <option value="cv2">OpenCV</option>
+            <option value="auto">Automatique</option>
+          </select>
+        </label>
+        <label class="check" id="strip-field"><input id="strip" type="checkbox" checked> Retirer aussi les métadonnées d'IA</label>
+        <label class="check" id="keep-field"><input id="keep" type="checkbox" checked> Conserver l'auteur, le titre et les champs ordinaires</label>
+        <div class="actions">
+          <button id="start" type="submit">Retirer les marques</button>
+          <button id="cancel" type="button" hidden>Arrêter</button>
+        </div>
+        <p class="note">Pour les images que vous avez générées. Nettoyer retire les marques visibles connues et les métadonnées d'IA, puis relit le fichier. Le SynthID dans les pixels demande un GPU NVIDIA et reste en place sur ce Mac.</p>
+      </form>
+    </section>
+    <section id="job" class="job" hidden></section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
